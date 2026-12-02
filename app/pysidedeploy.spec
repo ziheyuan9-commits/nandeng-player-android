@@ -1,5 +1,5 @@
 [app]
-title = 南灯播放器
+title = NandengPlayer
 project_dir = .
 input_file = main.py
 project_file = None
