@@ -53,31 +53,30 @@ jobs:
           echo "JAVA_HOME=$JAVA_HOME"
           NDK=/home/runner/.pyside6_android_deploy/android-ndk/android-ndk-r27c
           SDK=/home/runner/.pyside6_android_deploy/android-sdk
-          pyside6-android-deploy --config-file pysidedeploy.spec --force --verbose --ndk-path "$NDK" --sdk-path "$SDK" > build.log 2>&1
-          RC=$?
+          pyside6-android-deploy --config-file pysidedeploy.spec --force --verbose --ndk-path "$NDK" --sdk-path "$SDK" 2>&1 | tee full_build.log | grep -iE "error|failed|exception|traceback|denied|not found|could not" || true
+          RC=${PIPESTATUS[0]}
           echo "部署工具退出码: $RC"
-          echo "===== 部署日志末尾 ====="
-          tail -40 build.log
-          echo "===== buildozer 详细日志 ====="
-          for f in $(find . -path "*build*" -name "build.log" -o -name "buildozer.log"); do
-            echo "--- $f ---"
-            tail -50 "$f"
-          done
+          echo "===== 输出末尾 ====="
+          tail -30 full_build.log
           echo "===== 查找产物 ====="
           find . -type f \( -name "*.apk" -o -name "*.aab" \) -print
+          mkdir -p ../release
+          cp full_build.log ../release/
+          find /home/runner/work/nandeng-player-android -type f \( -name "*.apk" -o -name "*.aab" \) -exec cp {} ../release/ \;
           exit $RC
 
       - name: 收集 APK
+        if: always()
         run: |
           mkdir -p release
-          find /home/runner/work/nandeng-player-android -type f \( -name "*.apk" -o -name "*.aab" \) -print
-          find /home/runner/work/nandeng-player-android -type f \( -name "*.apk" -o -name "*.aab" \) -exec cp {} release/ \;
+          find /home/runner/work/nandeng-player-android -type f \( -name "*.apk" -o -name "*.aab" \) -exec cp {} release/ \; 2>/dev/null || true
           ls -lah release/
 
-      - name: 上传 APK
+      - name: 上传 APK 或日志
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: 南灯播放器-APK
+          name: 南灯播放器-构建产物
           path: release/*
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 30
