@@ -53,12 +53,15 @@ jobs:
           SDK=/home/runner/.pyside6_android_deploy/android-sdk
           yes | pyside6-android-deploy --config-file pysidedeploy.spec --force --verbose --ndk-path "$NDK" --sdk-path "$SDK"
 
+      - name: 查找 APK 位置
+        run: find . -name "*.apk" -o -name "*.aab" | head -20
+
       - name: 上传 APK
         uses: actions/upload-artifact@v4
         with:
           name: 南灯播放器-APK
           path: |
-            app/*.apk
-            app/bin/*.apk
+            **/*.apk
+            **/*.aab
           if-no-files-found: error
           retention-days: 30
