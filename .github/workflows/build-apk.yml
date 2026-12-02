@@ -20,7 +20,7 @@ jobs:
       - name: 安装系统编译依赖
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq autoconf automake libtool pkg-config libffi-dev
+          sudo apt-get install -y -qq autoconf automake libtool libtool-bin libltdl7-dev pkg-config libffi-dev
 
       - name: 安装构建工具
         run: |
