@@ -49,14 +49,20 @@ jobs:
       - name: 构建 APK
         working-directory: app
         run: |
-          set -o pipefail
+          java -version 2>&1 | head -3
+          echo "JAVA_HOME=$JAVA_HOME"
           NDK=/home/runner/.pyside6_android_deploy/android-ndk/android-ndk-r27c
           SDK=/home/runner/.pyside6_android_deploy/android-sdk
           pyside6-android-deploy --config-file pysidedeploy.spec --force --verbose --ndk-path "$NDK" --sdk-path "$SDK" > build.log 2>&1
           RC=$?
           echo "部署工具退出码: $RC"
-          echo "===== 构建日志末尾 ====="
-          tail -60 build.log
+          echo "===== 部署日志末尾 ====="
+          tail -40 build.log
+          echo "===== buildozer 详细日志 ====="
+          for f in $(find . -path "*build*" -name "build.log" -o -name "buildozer.log"); do
+            echo "--- $f ---"
+            tail -50 "$f"
+          done
           echo "===== 查找产物 ====="
           find . -type f \( -name "*.apk" -o -name "*.aab" \) -print
           exit $RC
