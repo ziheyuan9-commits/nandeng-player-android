@@ -49,9 +49,17 @@ jobs:
       - name: 构建 APK
         working-directory: app
         run: |
+          set -o pipefail
           NDK=/home/runner/.pyside6_android_deploy/android-ndk/android-ndk-r27c
           SDK=/home/runner/.pyside6_android_deploy/android-sdk
-          yes | pyside6-android-deploy --config-file pysidedeploy.spec --force --verbose --ndk-path "$NDK" --sdk-path "$SDK"
+          pyside6-android-deploy --config-file pysidedeploy.spec --force --verbose --ndk-path "$NDK" --sdk-path "$SDK" > build.log 2>&1
+          RC=$?
+          echo "部署工具退出码: $RC"
+          echo "===== 构建日志末尾 ====="
+          tail -60 build.log
+          echo "===== 查找产物 ====="
+          find . -type f \( -name "*.apk" -o -name "*.aab" \) -print
+          exit $RC
 
       - name: 收集 APK
         run: |
