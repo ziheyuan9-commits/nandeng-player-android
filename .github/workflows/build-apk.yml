@@ -21,7 +21,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install pyside6==6.9.3
-          pip install buildozer cpython
+          pip install buildozer
           which pyside6-android-deploy && echo "部署工具已就绪"
 
       - name: 下载 PySide6 / Shiboken6 Android wheel
