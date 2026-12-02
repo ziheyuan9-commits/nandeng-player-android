@@ -41,9 +41,8 @@ jobs:
 
       - name: 下载 Android SDK/NDK
         run: |
-          git clone --depth 1 https://code.qt.io/pyside/pyside-setup.git /tmp/pyside-setup
+          git clone --depth 1 --branch v6.9.3 https://code.qt.io/pyside/pyside-setup.git /tmp/pyside-setup
           cd /tmp/pyside-setup
-          git clone --branch v6.9.3
           pip install -r tools/cross_compile_android/requirements.txt
           python tools/cross_compile_android/main.py --download-only --skip-update --auto-accept-license
           echo "SDK/NDK 已下载到 ~/.pyside6_android_deploy/"
