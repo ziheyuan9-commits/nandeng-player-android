@@ -1,2 +1,6 @@
 yt-dlp
 charset-normalizer==2.1.1
+jinja2
+pkginfo
+tqdm
+packaging==24.1
