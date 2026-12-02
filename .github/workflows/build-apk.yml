@@ -1,6 +1,5 @@
 name: 构建南灯播放器 APK
 
-# 触发方式：推送代码 或 手动点 Run workflow
 on:
   push:
     branches: [main, master]
@@ -8,7 +7,7 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: 拉取源码
         uses: actions/checkout@v4
@@ -17,21 +16,6 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-
-      - name: 安装系统依赖
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            openjdk-17-jdk \
-            build-essential \
-            git \
-            zip \
-            unzip \
-            wget \
-            curl \
-            libffi-dev \
-            libssl-dev \
-            python3-dev
 
       - name: 安装构建工具
         run: |
