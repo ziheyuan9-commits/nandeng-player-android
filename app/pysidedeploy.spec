@@ -14,8 +14,8 @@ modules = Core,Gui,Widgets,Network,Multimedia,MultimediaWidgets
 plugins =
 
 [android]
-wheel_pyside = wheels/pyside6-6.9.1-6.9.1-cp311-cp311-android_aarch64.whl
-wheel_shiboken = wheels/shiboken6-6.9.1-6.9.1-cp311-cp311-android_aarch64.whl
+wheel_pyside = wheels/pyside6-6.9.3-6.9.3-cp311-cp311-android_aarch64.whl
+wheel_shiboken = wheels/shiboken6-6.9.3-6.9.3-cp311-cp311-android_aarch64.whl
 plugins =
 
 [buildozer]
