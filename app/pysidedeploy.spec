@@ -7,7 +7,7 @@ exec_directory = .
 
 [python]
 python_path = python3
-android_packages = buildozer,cpython
+android_packages = buildozer
 
 [qt]
 modules = Core,Gui,Widgets,Network,Multimedia,MultimediaWidgets
