@@ -1,0 +1,70 @@
+name: 构建南灯播放器 APK
+
+# 触发方式：推送代码 或 手动点 Run workflow
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 拉取源码
+        uses: actions/checkout@v4
+
+      - name: 安装 Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: 安装系统依赖
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            openjdk-17-jdk \
+            build-essential \
+            git \
+            zip \
+            unzip \
+            wget \
+            curl \
+            libffi-dev \
+            libssl-dev \
+            python3-dev
+
+      - name: 安装构建工具
+        run: |
+          python -m pip install --upgrade pip
+          pip install pyside6-android-deploy==6.9.1 buildozer cpython
+
+      - name: 下载 PySide6 / Shiboken6 Android wheel
+        working-directory: app
+        run: |
+          mkdir -p wheels
+          BASE="https://download.qt.io/official_releases/QtForPython"
+          curl -L --fail -o wheels/pyside6.whl \
+            "$BASE/pyside6/PySide6-6.9.1-6.9.1-cp311-cp311-android_aarch64.whl"
+          curl -L --fail -o wheels/shiboken6.whl \
+            "$BASE/shiboken6/shiboken6-6.9.1-6.9.1-cp311-cp311-android_aarch64.whl"
+          mv wheels/pyside6.whl wheels/pyside6-6.9.1-6.9.1-cp311-cp311-android_aarch64.whl
+          mv wheels/shiboken6.whl wheels/shiboken6-6.9.1-6.9.1-cp311-cp311-android_aarch64.whl
+
+      - name: 安装运行依赖
+        working-directory: app
+        run: pip install -r requirements.txt
+
+      - name: 构建 APK
+        working-directory: app
+        run: |
+          yes | pyside6-android-deploy --config-file pysidedeploy.spec --force --verbose
+
+      - name: 上传 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: 南灯播放器-APK
+          path: |
+            app/*.apk
+            app/bin/*.apk
+          if-no-files-found: error
+          retention-days: 30

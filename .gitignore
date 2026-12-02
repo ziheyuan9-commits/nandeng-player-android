@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+data/
+wheels/
+build/
+.venv/
+*.apk
+*.aab
+upload_to_github.py
+push_to_github.py
