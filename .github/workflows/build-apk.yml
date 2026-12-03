@@ -43,6 +43,17 @@ jobs:
         working-directory: app
         run: pip install -r requirements.txt
 
+      - name: 把 yt-dlp 源码放进项目目录（随 APK 一起打包）
+        working-directory: app
+        run: |
+          mkdir -p /tmp/ytdlp /tmp/ytext
+          pip download yt-dlp --no-deps -d /tmp/ytdlp
+          python -c "import glob,zipfile;zipfile.ZipFile(glob.glob('/tmp/ytdlp/*.whl')[0]).extractall('/tmp/ytext')"
+          rm -rf yt_dlp
+          cp -r /tmp/ytext/yt_dlp .
+          find yt_dlp -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null || true
+          echo "yt_dlp 已就位:"; du -sh yt_dlp; ls yt_dlp | head -5
+
       - name: 下载 Android SDK/NDK
         run: |
           git clone --depth 1 --branch v6.9.3 https://code.qt.io/pyside/pyside-setup.git /tmp/pyside-setup
