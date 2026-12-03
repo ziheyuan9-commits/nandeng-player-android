@@ -72,21 +72,43 @@ class PlayerBackend(QObject):
 # ---------------------------------------------------------------------------
 # 后端 1：QtMultimedia
 # ---------------------------------------------------------------------------
-try:
-    from PySide6.QtMultimedia import QMediaPlayer, QAudioOutput
-    from PySide6.QtMultimediaWidgets import QVideoWidget
+# Android 上 QtMultimedia 的 JNI_OnLoad 会去取 JavaVM，而 JavaVM 要等
+# QApplication 建立之后才存在。所以这里绝对不能模块级 import，必须延迟到
+# create_backend() 被调用时（那时 QApplication 已经构造完毕）。
+QMediaPlayer = None
+QAudioOutput = None
+QVideoWidget = None
+_QTMM = None
 
-    HAVE_QTMM = True
-except Exception:
-    HAVE_QTMM = False
 
+def _qtmm_load():
+    """延迟加载 QtMultimedia，返回是否可用。"""
+    global _QTMM, QMediaPlayer, QAudioOutput, QVideoWidget
+    if _QTMM is not None:
+        return _QTMM
+    try:
+        from PySide6.QtMultimedia import QMediaPlayer as _MP, QAudioOutput as _AO
+        from PySide6.QtMultimediaWidgets import QVideoWidget as _VW
+
+        QMediaPlayer, QAudioOutput, QVideoWidget = _MP, _AO, _VW
+        _QTMM = True
+    except Exception as exc:
+        print(f"[player_core] QtMultimedia 不可用: {exc}")
+        _QTMM = False
+    return _QTMM
+
+
+HAVE_QTMM = True  # 结构上始终定义该类，真实可用性由 _qtmm_load() 判断
 
 if HAVE_QTMM:
 
     class QtMultimediaBackend(PlayerBackend):
         def __init__(self, parent=None):
             super().__init__(parent)
+            if not _qtmm_load():
+                raise RuntimeError("QtMultimedia 不可用")
             self._player = QMediaPlayer(self)
+
             self._audio = QAudioOutput(self)
             self._player.setAudioOutput(self._audio)
             self._video = QVideoWidget()
@@ -287,10 +309,10 @@ class SystemIntentBackend(PlayerBackend):
 def create_backend(parent=None):
     """按可用性创建播放后端。"""
     if IS_ANDROID:
-        if HAVE_QTMM:
+        if _qtmm_load():
             return QtMultimediaBackend(parent)
         return AndroidNativeBackend(parent)
     # 桌面调试：优先 QtMultimedia，没有就用 Intent 兜底（桌面上会报错，仅用于跑 UI）
-    if HAVE_QTMM:
+    if _qtmm_load():
         return QtMultimediaBackend(parent)
     return SystemIntentBackend(parent)
