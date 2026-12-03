@@ -75,18 +75,53 @@ jobs:
           echo "===== 修补结果 ====="
           sed -n '/name="qt_libs"/,/\/array/p' .buildozer/android/platform/python-for-android/pythonforandroid/bootstraps/qt/build/templates/libs.tmpl.xml
 
+      - name: 配置 Maven 镜像（规避 repo.maven.apache.org 的 429 限流）
+        run: |
+          mkdir -p "$HOME/.gradle"
+          cat > "$HOME/.gradle/init.gradle" <<'GRADLE'
+          settingsEvaluated { settings ->
+              settings.pluginManagement {
+                  repositories {
+                      clear()
+                      maven { url 'https://maven.aliyun.com/repository/gradle-plugin' }
+                      maven { url 'https://maven.aliyun.com/repository/google' }
+                      maven { url 'https://maven.aliyun.com/repository/public' }
+                  }
+              }
+          }
+          allprojects {
+              buildscript {
+                  repositories {
+                      clear()
+                      maven { url 'https://maven.aliyun.com/repository/gradle-plugin' }
+                      maven { url 'https://maven.aliyun.com/repository/google' }
+                      maven { url 'https://maven.aliyun.com/repository/public' }
+                  }
+              }
+              repositories {
+                  clear()
+                  maven { url 'https://maven.aliyun.com/repository/google' }
+                  maven { url 'https://maven.aliyun.com/repository/public' }
+              }
+          }
+          GRADLE
+          echo "init.gradle 已写入:"; cat "$HOME/.gradle/init.gradle" | head -5
+
       - name: 构建 APK
         working-directory: app
         run: |
           java -version 2>&1 | head -3
-          echo "JAVA_HOME=$JAVA_HOME"
           NDK=/home/runner/.pyside6_android_deploy/android-ndk/android-ndk-r27c
           SDK=/home/runner/.pyside6_android_deploy/android-sdk
-          pyside6-android-deploy --config-file pysidedeploy.spec --force --verbose --ndk-path "$NDK" --sdk-path "$SDK" 2>&1 | tee full_build.log | grep -iE "error|failed|exception|traceback|denied|not found|could not" || true
-          RC=${PIPESTATUS[0]}
+          set +e
+          pyside6-android-deploy --config-file pysidedeploy.spec --force --verbose \
+            --ndk-path "$NDK" --sdk-path "$SDK" > full_build.log 2>&1
+          RC=$?
           echo "部署工具退出码: $RC"
+          echo "===== 关键错误 ====="
+          grep -iE "error|failed|exception|traceback|could not" full_build.log | tail -30 || true
           echo "===== 输出末尾 ====="
-          tail -30 full_build.log
+          tail -20 full_build.log
           echo "===== 查找产物 ====="
           find . -type f \( -name "*.apk" -o -name "*.aab" \) -print
           mkdir -p ../release
