@@ -15,8 +15,8 @@ _APP = Path(__file__).resolve().parent
 sys.path.insert(0, str(_APP))
 sys.path.insert(0, str(_APP / "backend"))
 
-from PySide6.QtCore import Qt, QTimer, QUrl, Signal, QObject, QStandardPaths
-from PySide6.QtGui import QFont, QColor, QPainter, QPen, QKeySequence
+from PySide6.QtCore import Qt, QTimer, QUrl, Signal, QObject, QStandardPaths, QEvent
+from PySide6.QtGui import QFont, QColor, QPainter, QPen, QKeySequence, QGuiApplication
 from PySide6.QtWidgets import (
     QApplication, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
     QLineEdit, QComboBox, QListWidget, QListWidgetItem, QSlider, QStackedWidget,
@@ -624,6 +624,27 @@ class MainWindow(QWidget):
             nav.addWidget(btn)
         root.addLayout(nav)
 
+        # Android 上 Qt 有时不会主动弹软键盘，输入框拿到焦点后手动唤一次
+        QApplication.instance().installEventFilter(self)
+
+    def eventFilter(self, obj, event):
+        try:
+            if event.type() == QEvent.FocusIn and isinstance(
+                obj, (QLineEdit, QPlainTextEdit)
+            ):
+                QTimer.singleShot(80, self._pop_keyboard)
+        except Exception:
+            pass
+        return super().eventFilter(obj, event)
+
+    def _pop_keyboard(self):
+        try:
+            im = QGuiApplication.inputMethod()
+            if not im.isVisible():
+                im.show()
+        except Exception:
+            pass
+
     def switch_tab(self, index):
         self.stack.setCurrentIndex(index)
 
@@ -672,7 +693,9 @@ def main():
     app.setFont(QFont("Noto Sans CJK SC", 11))
     win = MainWindow()
     if IS_ANDROID:
-        win.showFullScreen()
+        # 不用 showFullScreen：全屏/沉浸模式会让 Android 一直压制软键盘，
+        # 导致输入框点了却弹不出键盘。用普通 show()，交给主题去处理标题栏。
+        win.show()
     else:
         win.resize(420, 760)
         win.show()
