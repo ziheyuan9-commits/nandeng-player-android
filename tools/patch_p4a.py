@@ -71,11 +71,50 @@ def patch(path: Path) -> int:
     return 0
 
 
+PY_OLD = "3.14.2"
+PY_NEW = "3.11.9"
+
+
+def patch_python_version(root: Path) -> int:
+    """把 p4a 的 Python 版本降到 3.11.9。
+
+    PySide6 6.9.3 的 Android wheel 是 cp311 编的，libshiboken6.abi3.so 里写死了
+    DT_NEEDED: libpython3.11.so。p4a develop 分支默认用 3.14.2，装到手机上直接
+    UnsatisfiedLinkError（libpython3.11.so not found）。版本必须对齐 3.11。
+    """
+    targets = [
+        root / "pythonforandroid/recipes/python3/__init__.py",
+        root / "pythonforandroid/recipes/hostpython3/__init__.py",
+    ]
+    rc = 0
+    for p in targets:
+        if not p.exists():
+            print(f"[error] 找不到 {p}")
+            rc = 2
+            continue
+        s = io.open(p, encoding="utf-8").read()
+        if PY_NEW in s:
+            print(f"[skip] 已是 {PY_NEW}: {p.parent.name}")
+            continue
+        n = s.count(PY_OLD)
+        io.open(p, "w", encoding="utf-8").write(s.replace(PY_OLD, PY_NEW))
+        print(f"[ok] {p.parent.name}: {PY_OLD} -> {PY_NEW}（{n} 处）")
+    return rc
+
+
 def main() -> int:
-    targets = list(sys.argv[1:])
-    if not targets:
-        base = Path(".buildozer/android/platform/python-for-android/pythonforandroid")
-        targets = [str(p) for p in base.rglob("libs.tmpl.xml")]
+    args = sys.argv[1:]
+    if args and Path(args[0]).is_dir():
+        root = Path(args[0])
+        rc = patch(root / "pythonforandroid/bootstraps/qt/build/templates/libs.tmpl.xml")
+        return max(rc, patch_python_version(root))
+
+    targets = args or [
+        str(p)
+        for p in Path(
+            ".buildozer/android/platform/python-for-android/pythonforandroid"
+        ).rglob("libs.tmpl.xml")
+    ]
 
     if not targets:
         print("[error] 没找到 libs.tmpl.xml")

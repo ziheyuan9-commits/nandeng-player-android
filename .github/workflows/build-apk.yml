@@ -67,8 +67,10 @@ jobs:
           rm -rf "$HOME/p4a-patched"
           git clone --depth 1 -b develop https://github.com/kivy/python-for-android.git "$HOME/p4a-patched"
           cd "$HOME/p4a-patched"
-          python "$GITHUB_WORKSPACE/tools/patch_p4a.py" \
-            pythonforandroid/bootstraps/qt/build/templates/libs.tmpl.xml
+          python "$GITHUB_WORKSPACE/tools/patch_p4a.py" "$HOME/p4a-patched"
+          echo "===== Python 版本 ====="
+          grep -n "    version" pythonforandroid/recipes/python3/__init__.py \
+            pythonforandroid/recipes/hostpython3/__init__.py
           echo "===== 修补后的 qt_libs ====="
           sed -n '/name="qt_libs"/,/\/array/p' \
             pythonforandroid/bootstraps/qt/build/templates/libs.tmpl.xml
